@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Analyzer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* Header Styles */
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* Main Content */
+        main {
+            padding: 40px;
+        }
+
+        /* Upload Section */
+        #upload-section {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .upload-container {
+            border: 2px dashed #ccc;
+            border-radius: 12px;
+            padding: 60px 20px;
+            transition: all 0.3s ease;
+            background-color: #fafbfc;
+        }
+
+        .upload-container:hover {
+            border-color: #667eea;
+            background-color: #f0f4ff;
+        }
+
+        .upload-container.dragover {
+            border-color: #667eea;
+            background-color: #f0f4ff;
+        }
+
+        .upload-label {
+            display: block;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            display: block;
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            display: block;
+            font-size: 1.2rem;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        #file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f5e8;
+            border-radius: 8px;
+            color: #2e7d32;
+            font-weight: 500;
+        }
+
+        #file-info.hidden {
+            display: none;
+        }
+
+        /* Results Section */
+        #results-section {
+            animation: fadeIn 0.5s ease;
+        }
+
+        #results-section.hidden {
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab-btn:hover {
+            color: #667eea;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Table Styles */
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        /* Statistics Section */
+        #stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-card h4 {
+            color: #555;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* Chart Section */
+        .chart-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .chart-controls select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            min-width: 150px;
+        }
+
+        #generate-chart {
+            padding: 8px 20px;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        #generate-chart:hover {
+            background-color: #5a67d8;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-top: 1px solid #eee;
+            color: #666;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            header {
+                padding: 30px 20px;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+
+            main {
+                padding: 20px;
+            }
+
+            .upload-container {
+                padding: 40px 20px;
+            }
+
+            .tabs {
+                flex-wrap: wrap;
+            }
+
+            .tab-btn {
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+
+            .chart-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .chart-controls select {
+                width: 100%;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Error Styles */
+        .error {
+            color: #e53e3e;
+            padding: 10px;
+            background-color: #fed7d7;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CSV Data Analyzer</h1>
+            <p>Upload a CSV file to view basic statistics and visualizations</p>
+        </header>
+
+        <main>
+            <section id="upload-section">
+                <div class="upload-container">
+                    <label for="file-input" class="upload-label">
+                        <span class="upload-icon">📁</span>
+                        <span class="upload-text">Drag and drop CSV file here or click to browse</span>
+                        <input type="file" id="file-input" accept=".csv">
+                    </label>
+                </div>
+                <div id="file-info" class="hidden"></div>
+            </section>
+
+            <section id="results-section" class="hidden">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="data-table">Data Table</button>
+                    <button class="tab-btn" data-tab="statistics">Statistics</button>
+                    <button class="tab-btn" data-tab="visualization">Visualization</button>
+                </div>
+
+                <div class="tab-content active" id="data-table">
+                    <div class="table-container">
+                        <table id="csv-table">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="statistics">
+                    <div id="stats-container"></div>
+                </div>
+
+                <div class="tab-content" id="visualization">
+                    <div class="chart-controls">
+                        <select id="x-axis-select"></select>
+                        <select id="y-axis-select"></select>
+                        <button id="generate-chart">Generate Chart</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="data-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 CSV Data Analyzer</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const fileInput = document.getElementById('file-input');
+            const fileInfo = document.getElementById('file-info');
+            const resultsSection = document.getElementById('results-section');
+            const tabs = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const csvTable = document.getElementById('csv-table');
+            const statsContainer = document.getElementById('stats-container');
+            const xAxisSelect = document.getElementById('x-axis-select');
+            const yAxisSelect = document.getElementById('y-axis-select');
+            const generateChartBtn = document.getElementById('generate-chart');
+            const dataChart = document.getElementById('data-chart');
+            
+            // Global variables
+            let csvData = [];
+            let headers = [];
+            let chart = null;
+            
+            // Sample data from CSV file
+            const sampleCSVData = `Month,Sales,Customers,Return Rate
+January,12000,240,0.05
+February,15000,300,0.04
+March,18000,360,0.03
+April,16000,320,0.06
+May,20000,400,0.02
+June,22000,440,0.03
+July,25000,500,0.02
+August,23000,460,0.04
+September,27000,540,0.03
+October,30000,600,0.02
+November,35000,700,0.01
+December,40000,800,0.02`;
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Load sample data automatically
+            loadSampleData();
+            
+            function loadSampleData() {
+                try {
+                    // Show file info
+                    fileInfo.textContent = `Example data loaded: Monthly Sales Statistics`;
+                    fileInfo.classList.remove('hidden');
+                    
+                    // Clear previous data
+                    clearPreviousData();
+                    
+                    // Parse sample CSV data
+                    parseCSV(sampleCSVData);
+                    displayCSVTable();
+                    calculateStatistics();
+                    populateAxisSelects();
+                    resultsSection.classList.remove('hidden');
+                    
+                    // Switch to data table tab
+                    switchTab('data-table');
+                    
+                } catch (error) {
+                    showError(`Error loading sample data: ${error.message}`);
+                }
+            }
+            
+            function setupEventListeners() {
+                // File input change event
+                fileInput.addEventListener('change', handleFileUpload);
+                
+                // Tab switching
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        const target = tab.getAttribute('data-tab');
+                        switchTab(target);
+                    });
+                });
+                
+                // Generate chart button
+                generateChartBtn.addEventListener('click', generateChart);
+                
+                // Drag and drop functionality
+                const uploadContainer = document.querySelector('.upload-container');
+                uploadContainer.addEventListener('dragover', handleDragOver);
+                uploadContainer.addEventListener('dragleave', handleDragLeave);
+                uploadContainer.addEventListener('drop', handleDrop);
+            }
+            
+            function handleFileUpload(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    processFile(file);
+                }
+            }
+            
+            function handleDragOver(e) {
+                e.preventDefault();
+                const uploadContainer = document.querySelector('.upload-container');
+                uploadContainer.classList.add('dragover');
+            }
+            
+            function handleDragLeave(e) {
+                e.preventDefault();
+                const uploadContainer = document.querySelector('.upload-container');
+                uploadContainer.classList.remove('dragover');
+            }
+            
+            function handleDrop(e) {
+                e.preventDefault();
+                const uploadContainer = document.querySelector('.upload-container');
+                uploadContainer.classList.remove('dragover');
+                
+                const file = e.dataTransfer.files[0];
+                if (file && file.name.endsWith('.csv')) {
+                    processFile(file);
+                } else {
+                    showError('Please upload a CSV file.');
+                }
+            }
+            
+            function processFile(file) {
+                // Show file info
+                fileInfo.textContent = `File selected: ${file.name}`;
+                fileInfo.classList.remove('hidden');
+                
+                // Clear previous data
+                clearPreviousData();
+                
+                // Read file
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const csv = e.target.result;
+                        parseCSV(csv);
+                        displayCSVTable();
+                        calculateStatistics();
+                        populateAxisSelects();
+                        resultsSection.classList.remove('hidden');
+                        
+                        // Switch to data table tab
+                        switchTab('data-table');
+                    } catch (error) {
+                        showError(`Error processing file: ${error.message}`);
+                    }
+                };
+                reader.onerror = function() {
+                    showError('Error reading file');
+                };
+                reader.readAsText(file);
+            }
+            
+            function parseCSV(csv) {
+                // Split CSV into lines
+                const lines = csv.split(/\r?\n/).filter(line => line.trim() !== '');
+                
+                if (lines.length === 0) {
+                    throw new Error('CSV file is empty');
+                }
+                
+                // Get headers from first line
+                headers = parseCSVLine(lines[0]);
+                
+                // Parse data rows
+                csvData = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const values = parseCSVLine(lines[i]);
+                    if (values.length > 0) {
+                        const row = {};
+                        headers.forEach((header, index) => {
+                            row[header] = values[index] !== undefined ? values[index] : '';
+                        });
+                        csvData.push(row);
+                    }
+                }
+                
+                if (csvData.length === 0) {
+                    throw new Error('No data found in CSV file');
+                }
+            }
+            
+            function parseCSVLine(line) {
+                // Simple CSV parser that handles quotes
+                const result = [];
+                let current = '';
+                let inQuotes = false;
+                
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    
+                    if (char === '"') {
+                        if (inQuotes && i + 1 < line.length && line[i + 1] === '"') {
+                            // Handle escaped quotes (""")
+                            current += '"';
+                            i++; // Skip the next quote
+                        } else {
+                            inQuotes = !inQuotes;
+                        }
+                    } else if (char === ',' && !inQuotes) {
+                        result.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                
+                result.push(current.trim());
+                return result;
+            }
+            
+            function displayCSVTable() {
+                const thead = csvTable.querySelector('thead');
+                const tbody = csvTable.querySelector('tbody');
+                
+                // Clear table
+                thead.innerHTML = '';
+                tbody.innerHTML = '';
+                
+                // Create header row
+                const headerRow = document.createElement('tr');
+                headers.forEach(header => {
+                    const th = document.createElement('th');
+                    th.textContent = header;
+                    headerRow.appendChild(th);
+                });
+                thead.appendChild(headerRow);
+                
+                // Create data rows (limit to 100 rows for performance)
+                const displayData = csvData.slice(0, 100);
+                displayData.forEach(row => {
+                    const tr = document.createElement('tr');
+                    headers.forEach(header => {
+                        const td = document.createElement('td');
+                        td.textContent = row[header] !== undefined ? row[header] : '';
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                });
+                
+                // Show message if there are more rows
+                if (csvData.length > 100) {
+                    const moreRow = document.createElement('tr');
+                    const moreCell = document.createElement('td');
+                    moreCell.colSpan = headers.length;
+                    moreCell.textContent = `Showing 100 of ${csvData.length} rows`;
+                    moreCell.style.textAlign = 'center';
+                    moreCell.style.fontStyle = 'italic';
+                    moreRow.appendChild(moreCell);
+                    tbody.appendChild(moreRow);
+                }
+            }
+            
+            function calculateStatistics() {
+                statsContainer.innerHTML = '';
+                
+                // For each column, calculate statistics if it contains numbers
+                headers.forEach(header => {
+                    const columnData = csvData.map(row => row[header]).filter(val => val !== '');
+                    const numericData = columnData.map(val => parseFloat(val)).filter(val => !isNaN(val));
+                    
+                    if (numericData.length > 0) {
+                        const stats = {
+                            column: header,
+                            count: columnData.length,
+                            numericCount: numericData.length,
+                            min: Math.min(...numericData),
+                            max: Math.max(...numericData),
+                            mean: calculateMean(numericData),
+                            median: calculateMedian(numericData),
+                            sum: numericData.reduce((a, b) => a + b, 0)
+                        };
+                        
+                        displayColumnStats(stats);
+                    } else {
+                        // Non-numeric column stats
+                        const uniqueValues = new Set(columnData);
+                        const stats = {
+                            column: header,
+                            count: columnData.length,
+                            uniqueCount: uniqueValues.size
+                        };
+                        
+                        displayTextColumnStats(stats);
+                    }
+                });
+            }
+            
+            function calculateMean(data) {
+                return data.reduce((a, b) => a + b, 0) / data.length;
+            }
+            
+            function calculateMedian(data) {
+                const sorted = [...data].sort((a, b) => a - b);
+                const mid = Math.floor(sorted.length / 2);
+                return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+            }
+            
+            function displayColumnStats(stats) {
+                const statCard = document.createElement('div');
+                statCard.className = 'stat-card';
+                
+                statCard.innerHTML = `
+                    <h4>${stats.column}</h4>
+                    <p class="value">${stats.mean.toFixed(2)}</p>
+                    <p>Min: ${stats.min.toFixed(2)}</p>
+                    <p>Max: ${stats.max.toFixed(2)}</p>
+                    <p>Median: ${stats.median.toFixed(2)}</p>
+                    <p>Count: ${stats.count}</p>
+                    <p>Numeric: ${stats.numericCount}</p>
+                `;
+                
+                statsContainer.appendChild(statCard);
+            }
+            
+            function displayTextColumnStats(stats) {
+                const statCard = document.createElement('div');
+                statCard.className = 'stat-card';
+                
+                statCard.innerHTML = `
+                    <h4>${stats.column}</h4>
+                    <p>Count: ${stats.count}</p>
+                    <p>Unique values: ${stats.uniqueCount}</p>
+                `;
+                
+                statsContainer.appendChild(statCard);
+            }
+            
+            function populateAxisSelects() {
+                // Clear existing options
+                xAxisSelect.innerHTML = '';
+                yAxisSelect.innerHTML = '';
+                
+                // Add default option
+                const xDefault = document.createElement('option');
+                xDefault.value = '';
+                xDefault.textContent = 'Select X-axis';
+                xAxisSelect.appendChild(xDefault);
+                
+                const yDefault = document.createElement('option');
+                yDefault.value = '';
+                yDefault.textContent = 'Select Y-axis';
+                yAxisSelect.appendChild(yDefault);
+                
+                // Add headers as options
+                headers.forEach(header => {
+                    // Check if column has numeric data for y-axis
+                    const numericData = csvData.map(row => parseFloat(row[header])).filter(val => !isNaN(val));
+                    const hasNumericData = numericData.length > 0;
+                    
+                    // Add to x-axis (all columns allowed)
+                    const xOption = document.createElement('option');
+                    xOption.value = header;
+                    xOption.textContent = header;
+                    xAxisSelect.appendChild(xOption);
+                    
+                    // Only add numeric columns to y-axis
+                    if (hasNumericData) {
+                        const yOption = document.createElement('option');
+                        yOption.value = header;
+                        yOption.textContent = header;
+                        yAxisSelect.appendChild(yOption);
+                    }
+                });
+            }
+            
+            function generateChart() {
+                const xAxis = xAxisSelect.value;
+                const yAxis = yAxisSelect.value;
+                
+                if (!xAxis || !yAxis) {
+                    showError('Please select both X and Y axes');
+                    return;
+                }
+                
+                try {
+                    // Destroy previous chart if it exists
+                    if (chart) {
+                        chart.destroy();
+                    }
+                    
+                    // Prepare data
+                    const labels = csvData.map(row => row[xAxis]).slice(0, 100);
+                    const data = csvData.map(row => parseFloat(row[yAxis])).filter(val => !isNaN(val)).slice(0, 100);
+                    
+                    // Create chart
+                    const ctx = dataChart.getContext('2d');
+                    chart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: yAxis,
+                                data: data,
+                                backgroundColor: 'rgba(102, 126, 234, 0.5)',
+                                borderColor: 'rgba(102, 126, 234, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: `${yAxis} by ${xAxis}`
+                                }
+                            }
+                        }
+                    });
+                } catch (error) {
+                    showError(`Error generating chart: ${error.message}`);
+                }
+            }
+            
+            function switchTab(tabId) {
+                // Update active tab button
+                tabs.forEach(tab => {
+                    tab.classList.remove('active');
+                    if (tab.getAttribute('data-tab') === tabId) {
+                        tab.classList.add('active');
+                    }
+                });
+                
+                // Update active tab content
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === tabId) {
+                        content.classList.add('active');
+                    }
+                });
+                
+                // If switching to visualization tab and chart exists, update it
+                if (tabId === 'visualization' && chart && xAxisSelect.value && yAxisSelect.value) {
+                    chart.update();
+                }
+            }
+            
+            function showError(message) {
+                // Create error element
+                const errorEl = document.createElement('div');
+                errorEl.className = 'error';
+                errorEl.textContent = message;
+                
+                // Add to upload section
+                const uploadSection = document.getElementById('upload-section');
+                uploadSection.appendChild(errorEl);
+                
+                // Remove after 5 seconds
+                setTimeout(() => {
+                    errorEl.remove();
+                }, 5000);
+            }
+            
+            function clearPreviousData() {
+                csvData = [];
+                headers = [];
+                
+                // Clear table
+                csvTable.querySelector('thead').innerHTML = '';
+                csvTable.querySelector('tbody').innerHTML = '';
+                
+                // Clear stats
+                statsContainer.innerHTML = '';
+                
+                // Clear selects
+                xAxisSelect.innerHTML = '';
+                yAxisSelect.innerHTML = '';
+                
+                // Destroy chart
+                if (chart) {
+                    chart.destroy();
+                    chart = null;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

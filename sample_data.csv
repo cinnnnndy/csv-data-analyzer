@@ -1,0 +1,13 @@
+Month,Sales,Customers,Return Rate
+January,12000,240,0.05
+February,15000,300,0.04
+March,18000,360,0.03
+April,16000,320,0.06
+May,20000,400,0.02
+June,22000,440,0.03
+July,25000,500,0.02
+August,23000,460,0.04
+September,27000,540,0.03
+October,30000,600,0.02
+November,35000,700,0.01
+December,40000,800,0.02
